@@ -1,0 +1,17 @@
+{{define "content"}}
+<h1>Build station</h1>
+<section class="card scan-card">
+<form method="get" action="/find" class="scan">
+<input type="hidden" name="to" value="build">
+<label for="scan-unit">Scan the unit you are building</label>
+<div class="inline"><input id="scan-unit" class="scan-box" name="q" autocomplete="off" autofocus required><button class="big" type="submit">Open</button></div>
+</form>
+<p class="hint">If two parts use the same serial number, enter it as PART|SERIAL.</p>
+</section>
+<div class="page-head"><h2>Units in building</h2><a class="button ghost" href="/units/new">Register serial numbers</a></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Unit</th><th>Part</th><th>Work order</th><th class="num">Open lines</th><th></th></tr></thead>
+<tbody>{{range .D.Units}}<tr><td><a href="/units/{{.Unit.ID}}">{{.Unit.Serial}}</a></td><td>{{.Part.Number}} {{.Part.Name}}</td><td>{{.Unit.WorkOrder}}</td><td class="num">{{.Missing}}</td><td><a href="/units/{{.Unit.ID}}/build">Build</a></td></tr>
+{{else}}<tr><td colspan="5" class="empty">No units in building.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

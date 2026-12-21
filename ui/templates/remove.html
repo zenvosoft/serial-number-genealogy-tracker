@@ -1,0 +1,28 @@
+{{define "content"}}
+<h1>Remove or replace a component</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<dl class="facts">
+<dt>From unit</dt><dd><a href="/units/{{.D.Parent.ID}}">{{.D.Parent.Serial}}</a> {{template "status" .D.Parent.Status}}</dd>
+<dt>Component</dt><dd>{{.D.Row.Part.Number}} {{.D.Row.Part.Name}}, {{if .D.Row.Link.ChildID}}serial{{else}}lot{{end}} {{.D.Row.Code}}, quantity {{num .D.Row.Link.Qty}}</dd>
+<dt>Fitted</dt><dd>{{datetime .D.Row.Link.InstalledAt}} by {{.D.Row.Link.InstalledBy}}</dd>
+</dl>
+{{if .D.Row.Link.Fitted}}
+<div class="form-grid">
+{{choose .D.F "reason" "Reason" .D.Reasons "required"}}
+{{choose .D.F "sent_to" "The removed component goes" .D.SendTo "required"}}
+</div>
+{{textarea .D.F "note" "Note" "maxlength=500"}}
+<fieldset><legend>Replacement (optional)</legend>
+<div class="form-grid">
+{{input .D.F "code" "Scan the new serial or lot" "text" "autocomplete=off" "maxlength=120"}}
+{{input .D.F "qty" "Lot quantity (empty = all needed)" "number" "min=0" "step=any"}}
+{{input .D.F "station" "Station" "text" "maxlength=40"}}
+</div>
+<p class="hint">Removal and replacement are saved together. If the replacement is refused, the old component stays recorded as fitted.</p>
+</fieldset>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/units/{{.D.Parent.ID}}">Cancel</a></div>
+{{else}}<p class="flash">This component was removed on {{datetime .D.Row.Link.RemovedAt}}.</p>{{end}}
+</form>
+{{end}}

@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="page-head"><h1>{{.D.Part.Number}} {{.D.Part.Name}}</h1>
+<div class="actions">
+{{if can $ "operator"}}{{if .D.Part.Active}}{{if eq .D.Part.Tracking "serial"}}<a class="button" href="/units/new?part={{.D.Part.ID}}">Register serials</a>{{else}}<a class="button" href="/lots/new?part={{.D.Part.ID}}">Receive lot</a>{{end}}{{end}}{{end}}
+{{if can $ "supervisor"}}<a class="button ghost" href="/parts/{{.D.Part.ID}}/edit">Edit</a>{{end}}
+</div></div>
+<section class="card"><dl class="facts">
+<dt>Revision</dt><dd>{{.D.Part.Revision}}</dd>
+<dt>Tracked by</dt><dd>{{.D.Part.Tracking}}</dd>
+<dt>Finished product</dt><dd>{{if .D.Part.Finished}}Yes{{else}}No{{end}}</dd>
+{{if .D.Part.SerialPattern}}<dt>Serial pattern</dt><dd><code>{{.D.Part.SerialPattern}}</code></dd>{{end}}
+<dt>Status</dt><dd>{{if .D.Part.Active}}{{badge "good" "Active"}}{{else}}{{badge "muted" "Inactive"}}{{end}}</dd>
+{{if eq .D.Part.Tracking "serial"}}<dt>Units</dt><dd><a href="/units?part={{.D.Part.ID}}">{{.D.Units}}</a></dd>{{else}}<dt>Lots</dt><dd><a href="/lots?q={{.D.Part.Number}}">{{.D.Lots}}</a></dd>{{end}}
+</dl></section>
+{{if eq .D.Part.Tracking "serial"}}
+<h2>Bill of material</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Component</th><th>Tracked by</th><th class="num">Quantity</th><th>Positions</th><th></th></tr></thead>
+<tbody>{{range .D.Lines}}<tr><td><a href="/parts/{{.Part.ID}}">{{.Part.Number}}</a> {{.Part.Name}}</td><td>{{.Part.Tracking}}</td><td class="num">{{num .Line.Qty}}</td><td>{{.Line.References}}</td>
+<td>{{if can $ "supervisor"}}<form method="post" action="/bom/{{.Line.ID}}/delete" data-confirm="Remove {{.Part.Number}} from the bill of material?">{{csrf $}}<button class="ghost" type="submit">Remove</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="5" class="empty">No components. Units of this part are treated as purchased components.</td></tr>{{end}}</tbody></table></div>
+{{if can $ "supervisor"}}
+<form method="post" action="/parts/{{.D.Part.ID}}/bom" class="card">
+<h2>Add a component</h2>
+{{csrf $}}
+<div class="form-grid">
+{{choose .D.F "part_id" "Component" .D.Parts "required"}}
+{{input .D.F "qty" "Quantity per unit" "number" "required" "min=0.000001" "step=any"}}
+{{input .D.F "references" "Positions, e.g. U4, U5" "text" "maxlength=200"}}
+</div>
+<button type="submit">Add</button>
+<p class="hint">Changes apply to units registered from now on. Units already registered keep their own copy.</p>
+</form>
+{{end}}
+{{end}}
+<h2>Used on</h2>
+<div class="table-wrap"><table><thead><tr><th>Part</th><th class="num">Quantity</th></tr></thead>
+<tbody>{{range .D.UsedOn}}<tr><td><a href="/parts/{{.Part.ID}}">{{.Part.Number}}</a> {{.Part.Name}}</td><td class="num">{{num .Line.Qty}}</td></tr>
+{{else}}<tr><td colspan="2" class="empty">Not on any bill of material.</td></tr>{{end}}</tbody></table></div>
+<h2>History</h2>
+{{template "history" .D.History}}
+{{end}}

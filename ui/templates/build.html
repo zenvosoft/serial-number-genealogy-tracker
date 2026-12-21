@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="page-head"><h1>Build {{.D.Unit.Serial}} {{template "status" .D.Unit.Status}}</h1><div class="actions"><a class="button ghost" href="/units/{{.D.Unit.ID}}">Unit details</a><a class="button ghost" href="/station">Next unit</a></div></div>
+<p>{{.D.Part.Number}} {{.D.Part.Name}}{{if .D.Unit.Revision}}, revision {{.D.Unit.Revision}}{{end}}{{if .D.Unit.WorkOrder}}, work order {{.D.Unit.WorkOrder}}{{end}}</p>
+{{formerror .D.F}}
+{{if .D.InService}}<p class="flash">This unit has left its normal build. Component changes are recorded as service and need the {{rolename "supervisor"}} role.</p>{{end}}
+{{range .D.Blockers}}<p class="flash error">{{.}}</p>{{end}}
+{{if .D.Needs}}
+<section class="card scan-card">
+<form method="post" action="/units/{{.D.Unit.ID}}/build">
+{{csrf $}}
+<label for="scan-code">Scan a component serial or lot</label>
+<div class="inline">
+<input id="scan-code" class="scan-box" name="code" autocomplete="off" autofocus required>
+{{input .D.F "qty" "Lot quantity (empty = all needed)" "number" "min=0" "step=any"}}
+{{input .D.F "station" "Station" "text" "maxlength=40"}}
+<button class="big" type="submit">Fit</button>
+</div>
+</form>
+</section>
+<div class="table-wrap"><table>
+<thead><tr><th>Component</th><th>Positions</th><th>Tracked by</th><th class="num">Fitted</th><th class="num">Needed</th><th></th></tr></thead>
+<tbody>{{range .D.Needs}}<tr class="{{if .Done}}need-done{{else}}need-open{{end}}"><td>{{.Part.Number}} {{.Part.Name}}</td><td>{{.References}}</td><td>{{.Part.Tracking}}</td><td class="num">{{num .Have}}</td><td class="num">{{num .Qty}}</td><td>{{if .Done}}{{badge "good" "Done"}}{{else}}{{badge "warn" "Open"}}{{end}}</td></tr>{{end}}</tbody></table></div>
+{{if eq .D.Unit.Status "building"}}
+<form method="post" action="/units/{{.D.Unit.ID}}/complete">{{csrf $}}<button class="big" type="submit"{{if .D.Shortages}} disabled{{end}}>Complete unit</button>
+{{if .D.Shortages}}<p class="hint">{{len .D.Shortages}} component lines are still open at this or a lower level.</p>{{end}}</form>
+{{end}}
+{{else}}<section class="card"><p>This unit has no bill of material, so nothing can be fitted to it.</p></section>{{end}}
+{{end}}

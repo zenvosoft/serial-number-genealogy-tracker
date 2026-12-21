@@ -1,0 +1,24 @@
+{{define "content"}}
+<h1>Reports</h1>
+<form method="get" class="filters">
+{{input .D.F "from" "From" "date" "required"}}
+{{input .D.F "to" "To (included)" "date" "required"}}
+<button type="submit">Show</button>
+</form>
+{{if .D.F.OK}}
+{{$r := .D.Report}}
+<div class="stats">
+<div class="stat"><strong>{{$r.Completed}}</strong><span>Assemblies completed</span></div>
+<div class="stat"><strong>{{$r.Shipped}}</strong><span>Units shipped</span></div>
+<div class="stat"><strong>{{if $r.HasUnits}}{{pct $r.Coverage}}{{else}}–{{end}}</strong><span>Genealogy coverage</span></div>
+</div>
+<p class="hint">Genealogy coverage = assemblies completed in the period that have every bill of material line fitted now, at all levels ({{$r.Full}}) ÷ assemblies completed in the period ({{$r.Completed}}) × 100. It drops when a component is removed and not replaced. Units shipped counts the last shipment of each unit.</p>
+<div class="page-head"><h2>Components fitted and removed</h2><a class="button ghost" href="{{.D.Export}}">Export CSV</a></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Component</th><th class="num">Fitted</th><th class="num">Removed</th><th class="num">Removed share</th></tr></thead>
+<tbody>{{range $r.Replaced}}<tr><td><a href="/parts/{{.Part.ID}}">{{.Part.Number}}</a> {{.Part.Name}}</td><td class="num">{{num .Installed}}</td><td class="num">{{num .Removed}}</td><td class="num">{{if .Installed}}{{pct .Rate}}{{else}}–{{end}}</td></tr>
+{{else}}<tr><td colspan="4" class="empty">No component changes in this period.</td></tr>{{end}}</tbody></table></div>
+<p class="hint">Removed share = quantity removed in the period ÷ quantity fitted in the period × 100. Scan errors are not counted. A part fitted earlier and removed now can take the share above 100%.</p>
+<section class="card"><h2>Removals by reason</h2>{{bars .D.Reasons}}</section>
+{{end}}
+{{end}}

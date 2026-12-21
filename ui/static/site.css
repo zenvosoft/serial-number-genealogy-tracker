@@ -1,0 +1,21 @@
+/* Styles specific to the genealogy tracker. */
+.chain{display:grid;gap:1px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));max-width:960px;margin:0 auto 4rem;background:var(--line);border:1px solid var(--line)}
+.chain div{background:#fff;padding:1.25rem}
+.chain strong{display:block;color:var(--accent);font-size:1.2rem}
+.scan-card{border-left:6px solid var(--accent)}
+.scan-card label{font-weight:600}
+input.scan-box{font-size:1.4rem!important;padding:.8rem!important;flex:1 1 320px;width:auto!important;font-family:ui-monospace,Consolas,monospace!important}
+.scan-card .inline{margin-top:.4rem}
+.tree td:first-child{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.tree-missing td{background:var(--warn-bg)}
+.need-done td{color:var(--muted)}
+tr.past td{color:var(--muted);background:#fafbfc}
+.tabs{display:flex;gap:.25rem}
+.tabs a{padding:.4rem .8rem;border:1px solid var(--line);border-radius:6px;background:#fff;text-decoration:none}
+.tabs a[aria-current]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.page-head h2{margin:0}
+.flash ul{margin:.4rem 0 0;padding-left:1.2rem}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem;padding:1rem}
+legend{font-weight:600;padding:0 .4rem}
+button:disabled{opacity:.5;cursor:not-allowed}
+@media print{.no-print,.tabs{display:none!important}}

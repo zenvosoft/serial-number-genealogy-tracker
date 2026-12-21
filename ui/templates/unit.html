@@ -1,0 +1,69 @@
+{{define "content"}}
+{{$u := .D.Unit}}
+<div class="page-head"><h1>{{$u.Serial}} {{template "status" $u.Status}}</h1>
+<div class="actions">
+{{if can $ "operator"}}
+{{if and .D.Needs (ne $u.Status "scrapped")}}<a class="button" href="/units/{{$u.ID}}/build">Fit components</a>{{end}}
+{{if and .D.Part.Finished (eq $u.Status "complete") (not .D.Parent.ID)}}<a class="button" href="/units/{{$u.ID}}/ship">Ship</a>{{end}}
+<a class="button ghost" href="/units/{{$u.ID}}/edit">Edit</a>
+{{end}}
+<a class="button ghost" href="/units/{{$u.ID}}/tree.csv{{if .D.AsBuilt}}?view=built{{end}}">Export CSV</a>
+<button class="ghost" type="button" data-print>Print</button>
+</div></div>
+{{if eq $u.Status "hold"}}<p class="flash error">On hold: {{$u.HoldReason}}</p>{{end}}
+{{range .D.Blockers}}<p class="flash error">Held material inside. {{.}}</p>{{end}}
+{{if and .D.Shortages (ne $u.Status "scrapped")}}<div class="flash"><strong>Not complete against the bill of material.</strong>
+<ul>{{range .D.Shortages}}<li>{{.Unit.Serial}} needs {{num .Missing}} more of {{.Part.Number}} {{.Part.Name}} ({{num .Have}} of {{num .Need}} fitted)</li>{{end}}</ul></div>{{end}}
+<section class="card"><dl class="facts">
+<dt>Part</dt><dd><a href="/parts/{{.D.Part.ID}}">{{.D.Part.Number}}</a> {{.D.Part.Name}}{{if $u.Revision}}, revision {{$u.Revision}}{{end}}</dd>
+{{if .D.Parent.ID}}<dt>Fitted in</dt><dd><a href="/units/{{.D.Parent.ID}}">{{.D.Parent.Serial}}</a></dd>{{end}}
+{{if $u.WorkOrder}}<dt>Work order</dt><dd>{{$u.WorkOrder}}</dd>{{end}}
+{{if or $u.Supplier $u.SupplierLot}}<dt>Supplier</dt><dd>{{$u.Supplier}} {{if $u.SupplierLot}}lot {{$u.SupplierLot}}{{end}}</dd>{{end}}
+<dt>Registered</dt><dd>{{datetime $u.CreatedAt}}</dd>
+<dt>Completed</dt><dd>{{datetime $u.BuiltAt}}</dd>
+{{if not $u.ShippedAt.IsZero}}<dt>Last shipped</dt><dd>{{datetime $u.ShippedAt}} to {{$u.Customer}} {{$u.ShipRef}}</dd>{{end}}
+</dl></section>
+
+<div class="page-head"><h2>What is inside</h2>
+<nav class="tabs" aria-label="Structure view"><a href="/units/{{$u.ID}}"{{if not .D.AsBuilt}} aria-current="true"{{end}}>As maintained (now)</a>{{if not $u.BuiltAt.IsZero}}<a href="/units/{{$u.ID}}?view=built"{{if .D.AsBuilt}} aria-current="true"{{end}}>As built ({{date $u.BuiltAt}})</a>{{end}}</nav></div>
+{{if .D.AsBuilt}}<p class="hint">Structure at the moment this unit was completed. The status column shows the status today.</p>{{end}}
+{{template "tree" .D.Tree}}
+
+{{if .D.Links}}
+<h2>Component changes</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Component</th><th class="num">Quantity</th><th>Fitted</th><th>Station</th><th>Removed</th><th></th></tr></thead>
+<tbody>{{range .D.Links}}<tr{{if not .Link.Fitted}} class="past"{{end}}>
+<td>{{.Part.Number}} {{if .Link.ChildID}}<a href="/units/{{.Link.ChildID}}">{{.Code}}</a>{{else}}lot <a href="/lots/{{.Link.LotID}}">{{.Code}}</a>{{end}} {{if .Link.ReplacesID}}{{badge "info" "Replacement"}}{{end}}</td>
+<td class="num">{{num .Link.Qty}}</td>
+<td>{{datetime .Link.InstalledAt}} by {{.Link.InstalledBy}}</td><td>{{.Link.Station}}</td>
+<td>{{if not .Link.Fitted}}{{datetime .Link.RemovedAt}} by {{.Link.RemovedBy}}, to {{.Link.SentTo}}: {{.Link.Reason}}{{if .Link.Note}}. {{.Link.Note}}{{end}}{{end}}</td>
+<td>{{if and .Link.Fitted (can $ "operator")}}<a href="/installs/{{.Link.ID}}/remove">Remove or replace</a>{{end}}</td></tr>{{end}}</tbody></table></div>
+{{end}}
+
+<h2>Where this unit is and has been used</h2>
+{{template "used" .D.Used}}
+
+{{if can $ "operator"}}
+<div class="grid two no-print">
+{{if or (eq $u.Status "building") (eq $u.Status "complete")}}
+<form method="post" action="/units/{{$u.ID}}/hold" class="card"><h2>Place on hold</h2>{{csrf $}}<div class="field"><label for="hold-reason">Reason</label><input id="hold-reason" name="reason" required maxlength="300"></div><button class="danger" type="submit">Hold</button></form>
+{{end}}
+{{if can $ "supervisor"}}
+{{if eq $u.Status "hold"}}
+<form method="post" action="/units/{{$u.ID}}/release" class="card"><h2>Release from hold</h2>{{csrf $}}<div class="field"><label for="release-reason">Why it may be released</label><input id="release-reason" name="reason" required maxlength="300"></div><button type="submit">Release</button></form>
+{{end}}
+{{if eq $u.Status "shipped"}}
+<form method="post" action="/units/{{$u.ID}}/return" class="card"><h2>Receive a return</h2>{{csrf $}}<div class="field"><label for="return-reason">Why it came back</label><input id="return-reason" name="reason" required maxlength="300"></div><button type="submit">Record return</button></form>
+{{else if and (ne $u.Status "scrapped") (not .D.Parent.ID)}}
+<form method="post" action="/units/{{$u.ID}}/scrap" class="card" data-confirm="Scrap {{$u.Serial}}? This cannot be undone."><h2>Scrap</h2>{{csrf $}}<div class="field"><label for="scrap-reason">Reason</label><input id="scrap-reason" name="reason" required maxlength="300"></div><button class="danger" type="submit">Scrap</button></form>
+{{end}}
+{{if eq $u.Status "building"}}
+<form method="post" action="/units/{{$u.ID}}/refresh-bom" class="card"><h2>Bill of material</h2>{{csrf $}}<p class="hint">This unit keeps the bill of material it was registered with. Use this after an approved change that must apply to it.</p><button class="ghost" type="submit">Use the current bill of material</button></form>
+{{end}}
+{{end}}
+</div>
+{{end}}
+<h2>History</h2>
+{{template "history" .D.History}}
+{{end}}

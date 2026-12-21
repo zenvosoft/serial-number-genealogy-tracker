@@ -1,0 +1,18 @@
+{{define "content"}}
+<h1>{{if .D.New}}Receive lot{{else}}Edit lot{{end}}</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+{{if not .D.New}}<p>{{.D.Part}}</p>{{end}}
+<div class="form-grid">
+{{if .D.New}}{{choose .D.F "part_id" "Part" .D.Parts "required"}}{{end}}
+{{input .D.F "number" "Lot number on the label" "text" "required" "maxlength=60"}}
+{{input .D.F "supplier" "Supplier" "text" "maxlength=100"}}
+{{input .D.F "supplier_lot" "Supplier lot (if different)" "text" "maxlength=60"}}
+{{input .D.F "received" "Quantity received" "number" "required" "min=0.000001" "step=any"}}
+{{input .D.F "received_at" "Received on" "date" "required"}}
+{{input .D.F "expires_at" "Last usable day (optional)" "date"}}
+</div>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="{{.D.Back}}">Cancel</a></div>
+</form>
+{{end}}

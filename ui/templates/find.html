@@ -1,0 +1,15 @@
+{{define "content"}}
+<h1>Find</h1>
+<form method="get" action="/find" class="filters"><input type="search" name="q" value="{{.D.Q}}" placeholder="Serial, lot or supplier lot" aria-label="Serial, lot or supplier lot" autofocus><button type="submit">Find</button></form>
+{{if .D.Matches}}
+<div class="table-wrap"><table>
+<thead><tr><th>Code</th><th>Kind</th><th>Part</th><th>Supplier lot</th><th>Status</th></tr></thead>
+<tbody>{{range .D.Matches}}<tr>
+<td><a href="{{if eq .Kind "lot"}}/lots/{{.ID}}{{else}}/units/{{.ID}}{{end}}">{{.Code}}</a></td>
+<td>{{if eq .Kind "lot"}}Lot{{else}}Unit{{end}}</td><td>{{.Part.Number}} {{.Part.Name}}</td><td>{{.SupplierLot}}</td><td>{{template "status" .Status}}</td>
+</tr>{{end}}</tbody></table></div>
+{{else if .D.Q}}
+<div class="card"><p>Nothing is registered under <strong>{{.D.Q}}</strong>. The search needs the whole code.</p>
+<p class="actions"><a class="button ghost" href="/units">Search units</a><a class="button ghost" href="/lots">Search lots</a>{{if can $ "operator"}}<a class="button ghost" href="/units/new">Register a serial number</a>{{end}}</p></div>
+{{end}}
+{{end}}

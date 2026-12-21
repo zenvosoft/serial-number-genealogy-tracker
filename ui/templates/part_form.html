@@ -1,0 +1,18 @@
+{{define "content"}}
+<h1>{{if .D.New}}Add part{{else}}Edit part{{end}}</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "number" "Part number" "text" "required" "maxlength=40"}}
+{{input .D.F "name" "Name" "text" "required" "maxlength=100"}}
+{{input .D.F "revision" "Revision" "text" "maxlength=20"}}
+{{choose .D.F "tracking" "Tracked by" .D.Tracking "required"}}
+{{input .D.F "serial_pattern" "Serial pattern (optional)" "text" "maxlength=200" "placeholder=SN[0-9]{6}"}}
+</div>
+<p class="hint">The serial pattern is a regular expression that the whole serial number must match. It stops wrong barcodes from being registered.</p>
+{{checkbox .D.F "finished" "Finished product that is shipped to customers"}}
+{{if not .D.New}}{{checkbox .D.F "active" "Active"}}{{end}}
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="{{.D.Back}}">Cancel</a></div>
+</form>
+{{end}}

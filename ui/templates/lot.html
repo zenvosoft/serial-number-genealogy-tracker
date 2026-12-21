@@ -1,0 +1,22 @@
+{{define "content"}}
+{{$l := .D.Lot}}
+<div class="page-head"><h1>Lot {{$l.Number}} {{if $l.OnHold}}{{badge "bad" "On hold"}}{{end}}{{if .D.Expired}} {{badge "bad" "Expired"}}{{end}}</h1>
+<div class="actions"><a class="button" href="/trace?code={{$l.Number}}">Recall search</a>{{if can $ "supervisor"}}<a class="button ghost" href="/lots/{{$l.ID}}/edit">Edit</a>{{end}}</div></div>
+{{if $l.OnHold}}<p class="flash error">On hold: {{$l.HoldReason}}</p>{{end}}
+<section class="card"><dl class="facts">
+<dt>Part</dt><dd><a href="/parts/{{.D.Part.ID}}">{{.D.Part.Number}}</a> {{.D.Part.Name}}</dd>
+<dt>Supplier</dt><dd>{{$l.Supplier}} {{if $l.SupplierLot}}lot {{$l.SupplierLot}}{{end}}</dd>
+<dt>Received</dt><dd>{{num $l.Received}} on {{date $l.ReceivedAt}}</dd>
+<dt>Left</dt><dd>{{num .D.Balance}} <span class="hint">(received, minus fitted now, minus scrapped after removal)</span></dd>
+<dt>Last usable day</dt><dd>{{date $l.ExpiresAt}}</dd>
+</dl></section>
+<h2>Where used, now and before</h2>
+{{template "used" .D.Used}}
+{{if $l.OnHold}}{{if can $ "supervisor"}}
+<form method="post" action="/lots/{{$l.ID}}/release" class="card narrow left"><h2>Release the lot</h2>{{csrf $}}<div class="field"><label for="reason">Why it may be released</label><input id="reason" name="reason" required maxlength="300"></div><button type="submit">Release</button></form>
+{{end}}{{else if can $ "operator"}}
+<form method="post" action="/lots/{{$l.ID}}/hold" class="card narrow left"><h2>Hold the lot</h2>{{csrf $}}<p class="hint">Stops fitting from this lot and shipping of every unit that contains it.</p><div class="field"><label for="reason">Reason</label><input id="reason" name="reason" required maxlength="300"></div><button class="danger" type="submit">Hold</button></form>
+{{end}}
+<h2>History</h2>
+{{template "history" .D.History}}
+{{end}}

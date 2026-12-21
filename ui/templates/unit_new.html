@@ -1,0 +1,16 @@
+{{define "content"}}
+<h1>Register serial numbers</h1>
+<form method="post" class="card">
+{{csrf $}}
+{{formerror .D.F}}
+<div class="form-grid">
+{{choose .D.F "part_id" "Part" .D.Parts "required"}}
+{{input .D.F "work_order" "Work order" "text" "maxlength=60"}}
+{{input .D.F "supplier" "Supplier (purchased parts)" "text" "maxlength=100"}}
+{{input .D.F "supplier_lot" "Supplier lot (purchased parts)" "text" "maxlength=60"}}
+</div>
+{{textarea .D.F "serials" "Serial numbers, one per line" "required" "autofocus"}}
+<p class="hint">Scan into the box; most scanners add the new line. All numbers are registered together or, if one is refused, none.</p>
+<div class="actions"><button type="submit">Register</button><a class="button ghost" href="/units">Cancel</a></div>
+</form>
+{{end}}

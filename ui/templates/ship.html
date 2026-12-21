@@ -1,0 +1,13 @@
+{{define "content"}}
+<h1>Ship {{.D.Unit.Serial}}</h1>
+<form method="post" class="card narrow left">
+{{csrf $}}
+{{formerror .D.F}}
+{{range .D.Blockers}}<p class="flash error">{{.}}</p>{{end}}
+{{if .D.Shortages}}<p class="flash error">{{len .D.Shortages}} component lines are open. The unit cannot ship.</p>{{end}}
+<p>{{.D.Part.Number}} {{.D.Part.Name}}</p>
+{{input .D.F "customer" "Customer" "text" "required" "maxlength=100" "autofocus"}}
+{{input .D.F "reference" "Shipping reference" "text" "maxlength=60"}}
+<div class="actions"><button type="submit">Ship</button><a class="button ghost" href="/units/{{.D.Unit.ID}}">Cancel</a></div>
+</form>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "content"}}
+<h1>Edit unit {{.D.Unit.Serial}}</h1>
+<form method="post" class="card narrow left">
+{{csrf $}}
+{{formerror .D.F}}
+<p class="hint">{{.D.Part.Number}} {{.D.Part.Name}}. The serial number and part cannot change. Scrap a wrongly registered unit and register it again.</p>
+{{input .D.F "work_order" "Work order" "text" "maxlength=60"}}
+{{input .D.F "supplier" "Supplier" "text" "maxlength=100"}}
+{{input .D.F "supplier_lot" "Supplier lot" "text" "maxlength=60"}}
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/units/{{.D.Unit.ID}}">Cancel</a></div>
+</form>
+{{end}}

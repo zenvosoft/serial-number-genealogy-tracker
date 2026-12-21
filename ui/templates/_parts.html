@@ -1,0 +1,35 @@
+{{define "status"}}{{if eq . "building"}}{{badge "info" "Building"}}{{else if eq . "complete"}}{{badge "good" "Complete"}}{{else if eq . "hold"}}{{badge "bad" "On hold"}}{{else if eq . "shipped"}}{{badge "muted" "Shipped"}}{{else if eq . "scrapped"}}{{badge "bad" "Scrapped"}}{{end}}{{end}}
+
+{{define "tree"}}
+<div class="table-wrap"><table class="tree">
+<thead><tr><th>Serial or lot</th><th>Part</th><th class="num">Quantity</th><th>Status</th><th>Supplier lot</th><th>Fitted</th></tr></thead>
+<tbody>{{range .}}<tr class="tree-{{.Kind}}">
+<td style="padding-left:{{.Indent}}rem">{{if eq .Kind "missing"}}{{badge "warn" "Missing"}}{{else if eq .Kind "lot"}}Lot <a href="/lots/{{.ID}}">{{.Code}}</a>{{else}}<a href="/units/{{.ID}}">{{.Code}}</a>{{end}}</td>
+<td>{{.Part.Number}} <span class="hint">{{.Part.Name}}</span></td>
+<td class="num">{{num .Qty}}</td>
+<td>{{template "status" .Status}}</td>
+<td>{{.Supplier}} {{.SupplierLot}}</td>
+<td>{{if .Link.ID}}{{datetime .Link.InstalledAt}} by {{.Link.InstalledBy}}{{if eq .Link.Phase "service"}} {{badge "info" "Service"}}{{end}}{{end}}</td>
+</tr>{{end}}</tbody></table></div>
+{{end}}
+
+{{define "used"}}
+<div class="table-wrap"><table>
+<thead><tr><th>Inside unit</th><th>Part</th><th>Status</th><th>Customer</th><th class="num">Quantity</th><th>Fitted</th><th>Removed</th></tr></thead>
+<tbody>{{range .}}<tr{{if not .Current}} class="past"{{end}}>
+<td style="padding-left:{{.Indent}}rem"><a href="/units/{{.Unit.ID}}">{{.Unit.Serial}}</a></td>
+<td>{{.Part.Number}} <span class="hint">{{.Part.Name}}</span></td>
+<td>{{template "status" .Unit.Status}}</td>
+<td>{{.Unit.Customer}}</td>
+<td class="num">{{num .Link.Qty}}</td>
+<td>{{datetime .Link.InstalledAt}}</td>
+<td>{{if .Link.Fitted}}{{if not .Current}}A lower level was removed{{end}}{{else}}{{datetime .Link.RemovedAt}}: {{.Link.Reason}}{{end}}</td>
+</tr>{{else}}<tr><td colspan="7" class="empty">Never fitted in another unit.</td></tr>{{end}}</tbody></table></div>
+{{end}}
+
+{{define "history"}}
+<div class="table-wrap"><table>
+<thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+<tbody>{{range .}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.Actor}}</td><td>{{.Action}}</td><td>{{.Detail}}</td></tr>
+{{else}}<tr><td colspan="4" class="empty">No history.</td></tr>{{end}}</tbody></table></div>
+{{end}}

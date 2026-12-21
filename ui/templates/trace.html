@@ -1,0 +1,44 @@
+{{define "content"}}
+<h1>Recall search</h1>
+<form method="get" class="card">
+{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "code" "Lot, supplier lot or serial number" "text" "maxlength=80" "autofocus"}}
+{{input .D.F "supplier" "Supplier (part of the name)" "text" "maxlength=100"}}
+</div>
+{{checkbox .D.F "history" "Include units the item was already removed from"}}
+<button type="submit">Search</button>
+<p class="hint">Finds the material, then follows it upwards through every subassembly to the outermost unit. With only a supplier, everything from that supplier is traced.</p>
+</form>
+{{if .D.Asked}}
+{{$r := .D.Result}}
+<div class="stats">
+<div class="stat"><strong>{{len $r.Sources}}</strong><span>Matching lots and serials</span></div>
+<div class="stat{{if $r.Units}} warn{{end}}"><strong>{{$r.Units}}</strong><span>Outer units affected</span></div>
+<div class="stat{{if $r.Shipped}} bad{{end}}"><strong>{{$r.Shipped}}</strong><span>Shipped to customers</span></div>
+<div class="stat"><strong>{{$r.InHouse}}</strong><span>In house, of which {{$r.Held}} on hold</span></div>
+<div class="stat"><strong>{{$r.Scrapped}}</strong><span>Scrapped</span></div>
+</div>
+<h2>Matching material</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Lot or serial</th><th>Part</th><th>Supplier</th><th>Supplier lot</th><th class="num">Received</th><th class="num">Still loose</th><th class="num">Outer units</th><th>Status</th></tr></thead>
+<tbody>{{range $r.Sources}}<tr><td><a href="{{if eq .Kind "lot"}}/lots/{{.ID}}{{else}}/units/{{.ID}}{{end}}">{{.Code}}</a></td><td>{{.Part.Number}} {{.Part.Name}}</td><td>{{.Supplier}}</td><td>{{.SupplierLot}}</td><td class="num">{{num .Received}}</td><td class="num">{{num .Balance}}</td><td class="num">{{.Affected}}</td><td>{{template "status" .Status}}</td></tr>
+{{else}}<tr><td colspan="8" class="empty">No lot or serial number matches. The code must be entered in full.</td></tr>{{end}}</tbody></table></div>
+<div class="page-head"><h2>Affected outer units</h2>{{if $r.Affected}}<div class="actions"><a class="button ghost" href="{{.D.Export}}">Export CSV</a><button class="ghost" type="button" data-print>Print</button></div>{{end}}</div>
+<div class="table-wrap"><table>
+<thead><tr><th>Unit</th><th>Part</th><th>Status</th><th>Customer</th><th>Shipped</th><th>Path to the suspect item</th><th>Suspect item</th></tr></thead>
+<tbody>{{range .D.Rows}}<tr{{if not .Current}} class="past"{{end}}><td><a href="/units/{{.Unit.ID}}">{{.Unit.Serial}}</a></td><td>{{.Part.Number}} {{.Part.Name}}</td><td>{{template "status" .Unit.Status}}</td><td>{{.Unit.Customer}} {{.Unit.ShipRef}}</td><td>{{date .Unit.ShippedAt}}</td><td>{{.Path}}</td><td>{{if .Current}}{{badge "bad" "Fitted"}}{{else}}{{badge "muted" "Removed"}}{{end}} quantity {{num .Qty}}</td></tr>
+{{else}}<tr><td colspan="7" class="empty">No unit contains this material.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{if and $r.Sources (can $ "supervisor")}}
+<form method="post" action="/trace/hold" class="card" data-confirm="Hold all matching lots, loose components and in-house units?">
+<h2>Hold everything found</h2>
+{{csrf $}}
+<input type="hidden" name="code" value="{{.D.Query.Code}}"><input type="hidden" name="supplier" value="{{.D.Query.Supplier}}">{{if .D.Query.History}}<input type="hidden" name="history" value="on">{{end}}
+<div class="field"><label for="reason">Recall reference or reason</label><input id="reason" name="reason" required maxlength="300"></div>
+<button class="danger" type="submit">Hold all</button>
+<p class="hint">Applies to every match on all pages. Shipped and scrapped units are left as they are.</p>
+</form>
+{{end}}
+{{end}}
+{{end}}

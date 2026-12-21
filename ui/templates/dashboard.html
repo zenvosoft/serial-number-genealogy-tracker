@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="page-head"><h1>Dashboard</h1>
+<form method="get" action="/find" class="inline"><input type="search" name="q" placeholder="Scan serial or lot" aria-label="Scan serial or lot" autofocus><button type="submit">Find</button></form></div>
+<div id="live" data-refresh="30">
+<div class="stats">
+<div class="stat"><strong>{{.D.Building}}</strong><span><a href="/units?status=building">Units in building</a></span></div>
+<div class="stat good"><strong>{{.D.Complete}}</strong><span>Finished products ready to ship</span></div>
+<div class="stat{{if .D.Blocked}} bad{{end}}"><strong>{{.D.Blocked}}</strong><span>Complete but blocked by held or missing parts</span></div>
+<div class="stat{{if .D.Hold}} warn{{end}}"><strong>{{.D.Hold}}</strong><span><a href="/units?status=hold">Units on hold</a></span></div>
+<div class="stat{{if .D.LotsHeld}} warn{{end}}"><strong>{{.D.LotsHeld}}</strong><span><a href="/lots?state=hold">Lots on hold</a></span></div>
+<div class="stat"><strong>{{.D.Shipped30}}</strong><span>Shipped in the last 30 days</span></div>
+</div>
+<div class="grid two">
+<section class="card"><h2>Longest in building</h2>
+{{if .D.Oldest}}<table><thead><tr><th>Unit</th><th>Part</th><th class="num">Open lines</th><th>Age</th></tr></thead><tbody>
+{{range .D.Oldest}}<tr><td><a href="/units/{{.Unit.ID}}">{{.Unit.Serial}}</a></td><td>{{.Part.Number}}</td><td class="num">{{.Missing}}</td><td>{{ago .Unit.CreatedAt}}</td></tr>{{end}}
+</tbody></table>{{else}}<p class="empty">Nothing is being built.</p>{{end}}</section>
+<section class="card"><h2>On hold</h2>
+{{if .D.Held}}<table><thead><tr><th>Unit</th><th>Part</th><th>Reason</th></tr></thead><tbody>
+{{range .D.Held}}<tr><td><a href="/units/{{.Unit.ID}}">{{.Unit.Serial}}</a></td><td>{{.Part.Number}}</td><td>{{.Unit.HoldReason}}</td></tr>{{end}}
+</tbody></table>{{else}}<p class="empty">No units on hold.</p>{{end}}</section>
+<section class="card"><h2>Stock expiring within 30 days</h2>
+{{if .D.Expiring}}<table><thead><tr><th>Lot</th><th>Part</th><th class="num">Left</th><th>Expires</th></tr></thead><tbody>
+{{range .D.Expiring}}<tr><td><a href="/lots/{{.Lot.ID}}">{{.Lot.Number}}</a></td><td>{{.Part.Number}}</td><td class="num">{{num .Balance}}</td><td>{{date .Lot.ExpiresAt}} {{if .Expired}}{{badge "bad" "Expired"}}{{end}}</td></tr>{{end}}
+</tbody></table>{{else}}<p class="empty">No stock is close to expiry.</p>{{end}}</section>
+<section class="card"><h2>Latest components fitted</h2>
+{{if .D.RecentLinks}}<table><thead><tr><th>When</th><th>Component</th><th>Into</th></tr></thead><tbody>
+{{range .D.RecentLinks}}<tr><td>{{datetime .Link.InstalledAt}}</td><td>{{.Part.Number}} {{.Code}}</td><td><a href="/units/{{.Parent.ID}}">{{.Parent.Serial}}</a></td></tr>{{end}}
+</tbody></table>{{else}}<p class="empty">No components fitted yet. Start by adding parts and their bill of material.</p>{{end}}</section>
+</div>
+</div>
+{{end}}
